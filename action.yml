@@ -2,6 +2,12 @@ name: CI Doctor
 description: Explains in a pull request comment why the CI build failed and how to fix it.
 author: xeiteronline-afk
 
+# How the action looks in GitHub Marketplace.
+# icon: a Feather icon name (feathericons.com); color: one of GitHub's fixed list.
+branding:
+  icon: activity
+  color: green
+
 inputs:
   anthropic-api-key:
     description: Claude API key. Store it as a repository secret.
