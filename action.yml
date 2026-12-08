@@ -1,4 +1,4 @@
-name: CI Doctor
+name: CI Doctor by xeiteronline-afk
 description: Explains in a pull request comment why the CI build failed and how to fix it.
 author: xeiteronline-afk
 
