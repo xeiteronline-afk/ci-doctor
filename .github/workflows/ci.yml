@@ -1,6 +1,9 @@
 name: CI
 
-on: push
+on:
+  push:
+    branches: [main] # direct pushes to main
+  pull_request: # every pull request (pushes to PR branches run here, not twice)
 
 jobs:
   check:
@@ -26,3 +29,22 @@ jobs:
 
       - name: Run tests
         run: pytest
+
+  ci-doctor:
+    # Runs only when `check` failed, and only for pull requests (there is a PR to comment on).
+    needs: check
+    if: failure() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Least privilege: the token can do only what CI Doctor needs.
+    permissions:
+      contents: read # check out the code
+      actions: read # read the logs of this run
+      pull-requests: write # write the comment
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Explain the failure
+        uses: ./ # our own action from this repository, so every PR tests the current code
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

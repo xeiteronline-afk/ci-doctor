@@ -7,6 +7,7 @@ from ci_doctor.__main__ import ConfigError, load_config, main
 from ci_doctor.github import GitHubError
 
 TOKEN = "gh-test-token-123"
+API_KEY = "test-anthropic-key-456"
 
 
 @pytest.fixture
@@ -22,6 +23,7 @@ def env(tmp_path):
         "GITHUB_RUN_ID": "42",
         "GITHUB_EVENT_PATH": str(event_file),
         "GITHUB_TOKEN": TOKEN,
+        "ANTHROPIC_API_KEY": API_KEY,
     }
 
 
@@ -35,6 +37,7 @@ def test_load_config_reads_all_fields(env):
     assert config.run_id == 42
     assert config.pr_number == 7
     assert config.github_token == TOKEN
+    assert config.anthropic_api_key == API_KEY
     assert config.language == "Russian"
 
 
@@ -50,7 +53,14 @@ def test_push_event_has_no_pr_number(env, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "name", ["GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_EVENT_PATH", "GITHUB_TOKEN"]
+    "name",
+    [
+        "GITHUB_REPOSITORY",
+        "GITHUB_RUN_ID",
+        "GITHUB_EVENT_PATH",
+        "GITHUB_TOKEN",
+        "ANTHROPIC_API_KEY",
+    ],
 )
 def test_missing_variable_is_named_in_error(env, name):
     del env[name]
@@ -83,7 +93,7 @@ def calls(monkeypatch):
 
     def fake_fetch(repo, run_id, token):
         recorded["fetch"] = (repo, run_id, token)
-        return f"=== job: tests ===\nERROR: login failed, token was {TOKEN}"
+        return f"=== job: tests ===\nERROR: login failed, token was {TOKEN}, key {API_KEY}"
 
     def fake_explain(log, language):
         recorded["explain"] = (log, language)
@@ -105,7 +115,8 @@ def test_happy_path_posts_explanation(env, calls, capsys):
     assert calls["fetch"] == ("anna/demo", 42, TOKEN)
     sent_log, language = calls["explain"]
     assert TOKEN not in sent_log
-    assert "token was ***" in sent_log
+    assert API_KEY not in sent_log
+    assert "token was ***, key ***" in sent_log
     assert language == "English"
     assert calls["post"] == ("anna/demo", 7, "## What broke\nThe login test.", TOKEN)
     assert "#comment-1" in capsys.readouterr().out

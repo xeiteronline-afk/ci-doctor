@@ -26,6 +26,7 @@ class Config:
     run_id: int
     pr_number: int | None  # None when the run was not started by a pull request
     github_token: str
+    anthropic_api_key: str
     language: str
 
 
@@ -56,6 +57,7 @@ def load_config(env: Mapping[str, str]) -> Config:
         run_id=int(run_id),
         pr_number=_read_pr_number(_require(env, "GITHUB_EVENT_PATH")),
         github_token=_require(env, "GITHUB_TOKEN"),
+        anthropic_api_key=_require(env, "ANTHROPIC_API_KEY"),
         language=env.get("CI_DOCTOR_LANGUAGE", "").strip() or "English",
     )
 
@@ -76,7 +78,7 @@ def main(env: Mapping[str, str] | None = None) -> int:
             return 0
 
         # Known secret values are removed exactly; explain_failure then masks by patterns too.
-        log = mask_values(log, [config.github_token, env.get("ANTHROPIC_API_KEY")])
+        log = mask_values(log, [config.github_token, config.anthropic_api_key])
         explanation = explain_failure(log, language=config.language)
         url = post_comment(config.repo, config.pr_number, explanation, config.github_token)
     except (ConfigError, GitHubError, ExplainError, anthropic.APIError) as e:

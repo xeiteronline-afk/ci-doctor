@@ -1,0 +1,40 @@
+name: CI Doctor
+description: Explains in a pull request comment why the CI build failed and how to fix it.
+author: xeiteronline-afk
+
+inputs:
+  anthropic-api-key:
+    description: Claude API key. Store it as a repository secret.
+    required: true
+  github-token:
+    description: Token to read the run's logs and comment on the pull request.
+    required: false
+    default: ${{ github.token }}
+  language:
+    description: Language of the explanation.
+    required: false
+    default: English
+
+runs:
+  using: composite
+  steps:
+    - name: Install Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install CI Doctor
+      shell: bash
+      # Inputs and paths go through env, never straight into the script:
+      # ${{ }} pasted into `run` is a known way to inject shell commands.
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: pip install --quiet "$ACTION_PATH"
+
+    - name: Explain the failure
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        CI_DOCTOR_LANGUAGE: ${{ inputs.language }}
+      run: python -m ci_doctor
