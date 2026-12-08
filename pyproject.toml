@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ci-doctor"
-version = "0.1.0"
+dynamic = ["version"]
 description = "GitHub Action that explains why a CI build failed and how to fix it."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,6 +18,10 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
 ]
+
+[tool.hatch.version]
+# Take the version from __version__ in this file, so it is written in one place only.
+path = "src/ci_doctor/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ci_doctor"]
